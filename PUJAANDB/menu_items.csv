@@ -1,0 +1,32 @@
+id,name,category,hot_price,iced_price,price
+1,Matcha Latte,Matcha,10.00,11.00,10.00
+2,Matcha Coconut,Matcha,,13.00,13.00
+3,Matcha Strawberry,Matcha,,13.00,13.00
+4,Matcha Mango,Matcha,,13.00,13.00
+5,Matcha Taro,Matcha,,13.00,13.00
+6,Matcha Peach,Matcha,,13.00,13.00
+7,Matcha Buttercream,Matcha,,14.00,14.00
+8,Matcha Raspberry,Matcha,,14.00,14.00
+9,Matcha Pistachio,Matcha,,14.00,14.00
+10,Virgin Mojito,Refresher,,9.00,9.00
+11,Mango Fizzy,Refresher,,10.00,10.00
+12,Strawberry Fizzy,Refresher,,10.00,10.00
+13,Flamingo Fizzy,Refresher,,12.00,12.00
+14,Chocolate,Chocolate,9.00,10.00,9.00
+15,Chocolate Strawberry,Chocolate,,13.00,13.00
+16,Chocolate Pistachio,Chocolate,,14.00,14.00
+17,Espresso,Coffee,6.00,,6.00
+18,Americano,Coffee,8.00,9.00,8.00
+19,Long Black,Coffee,7.00,,7.00
+20,Latte,Coffee,9.00,10.00,9.00
+21,Flat White,Coffee,9.00,,9.00
+22,Cappuccino,Coffee,10.00,,10.00
+23,Dirty Latte,Coffee,,15.00,15.00
+24,Peach Americano,Coffee,9.00,10.00,9.00
+25,Spanish Latte,Coffee,10.00,11.00,10.00
+26,Mocha,Coffee,11.00,12.00,11.00
+27,Caramel Machiatto,Coffee,12.00,13.00,12.00
+28,Rosé Latte,Coffee,12.00,13.00,12.00
+29,Coconut Latte,Coffee,12.00,13.00,12.00
+30,Pistachio Latte,Coffee,13.00,14.00,13.00
+31,Raspberry Latte,Coffee,,15.00,15.00
