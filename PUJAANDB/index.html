@@ -343,6 +343,11 @@ html:root ::-webkit-scrollbar-thumb{background:var(--ink);border-radius:0}
 html:root #tbar button{border:2px solid var(--ink);border-radius:0;box-shadow:3px 3px 0 var(--ink);background:var(--sf)}
 html:root #gate .gc{background:var(--sf);border:3px solid var(--ink);border-radius:0;box-shadow:8px 8px 0 var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none}
 html:root .gform input{height:52px;border-radius:0;background:var(--sf);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+@media(max-width:900px){
+html:root .sell,html:root .sell.nc{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+html:root .sell .cart,html:root .sell.nc .cart{display:flex;position:fixed;right:0;top:calc(env(safe-area-inset-top,0px) + 56px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:min(390px,90vw);z-index:15;transition:transform .38s var(--ease);box-shadow:-6px 6px 0 var(--ink);overflow-y:auto}
+html:root .sell.nc .cart{transform:translateX(115%);pointer-events:none}
+}
 </style>
 </head>
 <body>
@@ -367,8 +372,8 @@ var MENU=[["Matcha Latte",10,11,"Matcha"],["Matcha Coconut",0,13,"Matcha"],["Mat
 MENU.forEach(function(m){seed.push({id:seed.length+1,name:m[0],cat:m[3],h:m[1],i:m[2],price:m[1]||m[2]})});
 var HC=null;try{HC=localStorage.getItem("deebo-hc")}catch(e){}
 var S={hc:HC==null?innerWidth<=900:HC=="1",items:seed,sup:[],stock:[],rest:[],ops:[],rx0:[],receipts:[],cart:[],cat:"All",q:"",disc:0,view:"sell",M:"Cash"};
-try{var raw=localStorage.getItem("deebo-pujaan");if(raw){var d=JSON.parse(raw);S.receipts=d.receipts||[];S.sup=d.sup||[];S.stock=d.stock||[];S.rest=d.rest||[];S.ops=d.ops||[];S.rx0=d.rx0||[];S.seeded=d.seeded||0;if(d.v==2&&d.items)S.items=d.items}}catch(e){}
-function save(){try{localStorage.setItem("deebo-pujaan",JSON.stringify({v:2,items:S.items,receipts:S.receipts,sup:S.sup,stock:S.stock,rest:S.rest,ops:S.ops,rx0:S.rx0,seeded:S.seeded}))}catch(e){}}
+try{var raw=localStorage.getItem("deebo-pujaan");if(raw){var d=JSON.parse(raw);S.receipts=d.receipts||[];S.sup=d.sup||[];S.stock=d.stock||[];S.rest=d.rest||[];S.ops=d.ops||[];S.rx0=d.rx0||[];S.seeded=d.seeded||0;S.seeded2=d.seeded2||0;S.seeded3=d.seeded3||0;if(d.v==2&&d.items)S.items=d.items}}catch(e){}
+function save(){try{localStorage.setItem("deebo-pujaan",JSON.stringify({v:2,items:S.items,receipts:S.receipts,sup:S.sup,stock:S.stock,rest:S.rest,ops:S.ops,rx0:S.rx0,seeded:S.seeded,seeded2:S.seeded2,seeded3:S.seeded3}))}catch(e){}}
 function fmt(n){return"RM "+n.toFixed(2)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function svg(k){return'<svg viewBox="0 0 24 24">'+IC[k]+'</svg>'}
@@ -431,23 +436,25 @@ function addSup(){var n=$("#sn").value.trim();if(!n){toast("Enter the supplier n
 function delSup(id){S.sup=S.sup.filter(function(x){return x.id!=id});save();supList()}
 var OAT=1,AJI=3,SYR=[["Vanilla",1],["Hazelnut",1],["Caramel",1]],CU=null,DL=null;
 if(window.claude&&claude.use)claude.use("downloads").then(function(x){DL=x},function(){});
-function optsOf(it){var n=it.name.toLowerCase(),c=it.cat,t=[];if(it.h)t.push("Hot");if(it.i)t.push("Iced");var cf=c=="Coffee",mt=c=="Matcha",milk=(mt&&!/coconut/.test(n))||c=="Chocolate"||(cf&&/latte|flat white|cappuccino|mocha|machiat/.test(n)&&!/coconut/.test(n));return{t:t,milk:milk,matcha:mt,beans:cf,syr:milk}}
+function optsOf(it){var n=it.name.toLowerCase(),c=it.cat,t=[];if(it.h)t.push("Hot");if(it.i)t.push("Iced");var cf=c=="Coffee",mt=c=="Matcha",milk=(mt&&!/coconut/.test(n))||c=="Chocolate"||(cf&&/latte|flat white|cappuccino|mocha|machiat/.test(n)&&!/coconut/.test(n));return{t:t,milk:milk,matcha:mt,beans:cf,syr:milk,sugar:(it.rx||[]).some(function(l){var q=stk(l.sid);return q&&q.name.toLowerCase()=="sugar"})}}
 function pr(i){return i.h&&i.i&&i.h!=i.i?"RM "+i.h+"–"+i.i:fmt(i.h||i.i||i.price)}
 function pin(i){var f=function(n){return'<input type="number" step="0.01" title="'+["Price","Hot","Iced"][n]+'" value="'+(n==1?i.h:n==2?i.i:i.price)+'" style="width:'+(n?72:100)+'px;padding:7px 8px" onchange="setP('+i.id+',this.value,'+n+')">'};return i.h||i.i?(i.h?f(1):"")+(i.i?f(2):""):f(0)}
 function pushLine(it,op,p){var sh=short([{id:it.id,opts:op,qty:1}]);if(sh.length){toast("Not enough stock: "+sh.join(", "));return false}var k=it.id+"|"+op.join(",");var l=S.cart.find(function(x){return x.key==k});S.pour={key:k,id:it.id,from:l?l.qty:0};if(l)l.qty++;else S.cart.push({key:k,id:it.id,name:it.name,cat:it.cat,opts:op,price:p,qty:1});cart();return true}
-function add(id){var it=S.items.find(function(i){return i.id==id}),o=optsOf(it);if(!(o.t.length>1||o.milk||o.matcha||o.beans)){var op0=o.t.length?[o.t[0]]:[];pushLine(it,op0,it.h||it.i||it.price);return}CU={it:it,t:o.t.length>1?"":(o.t[0]||""),milk:"",mt:o.matcha?"Davon":"",beans:"",syr:[]};modal("<i></i>");cuDraw()}
+function add(id){var it=S.items.find(function(i){return i.id==id}),o=optsOf(it);if(!(o.t.length>1||o.milk||o.matcha||o.beans||o.sugar)){var op0=o.t.length?[o.t[0]]:[];pushLine(it,op0,it.h||it.i||it.price);return}CU={it:it,t:o.t.length>1?(o.t.indexOf("Iced")>=0?"Iced":""):(o.t[0]||""),milk:o.milk?"Dairy":"",mt:o.matcha?"Davon":"",beans:"",sg:"Normal",syr:[]};modal("<i></i>");cuDraw()}
 function qty(k,n){var l=S.cart[k];if(n>0){var sh=short([{id:l.id,opts:l.opts,qty:1}]);if(sh.length){toast("Not enough stock: "+sh.join(", "));return}}l.qty+=n;if(l.qty<1)S.cart.splice(k,1);cart()}
 function cuPrice(){var C=CU,it=C.it,p=C.t=="Hot"?it.h:C.t=="Iced"?it.i:(it.h||it.i||it.price);if(C.milk=="Oatside")p+=OAT;if(C.mt=="Ajisai")p+=AJI;C.syr.forEach(function(s){p+=SYR.filter(function(x){return x[0]==s})[0][1]});return p}
 function cuDraw(){var C=CU,it=C.it,o=optsOf(it),h='<h3>'+esc(it.cat)+'</h3><div class="big" style="font-size:28px;margin-bottom:2px">'+esc(it.name)+'</div>',g=function(l,k,a){return'<div class="og"><small>'+l+'</small><div class="ch">'+a.map(function(x){var ou=outOpt(it,C,k,x[0]);return'<button type="button" class="btn '+(C[k]==x[0]?"on ":"")+(ou?"out":"")+'" data-o="'+k+'" data-v="'+x[0]+'">'+x[1]+(ou?" · out":"")+'</button>'}).join("")+'</div></div>'};
-if(o.t.length>1)h+=g("Hot or iced","t",o.t.map(function(x){return[x,x+" · "+fmt(x=="Hot"?it.h:it.i)]}));
-if(o.milk)h+=g("Milk","milk",[["Dairy","Dairy"],["Oatside","Oatside +"+fmt(OAT)]]);
-if(o.matcha)h+=g("Matcha","mt",[["Davon","Davon (standard)"],["Ajisai","Ajisai +"+fmt(AJI)]]);
+var tg=function(l,sl,k,sv,a,lab){var ou=outOpt(it,C,k,a);return'<div class="og"><small>'+l+' · standard: '+sl+'</small><div class="ch"><button type="button" class="btn '+(C[k]==a?"on ":"")+(ou?"out":"")+'" data-o="'+k+'" data-t="'+sv+'" data-v="'+a+'">'+lab+(ou?" · out":"")+'</button></div></div>'};
+if(o.t.length>1)h+=tg("Hot or iced","Iced","t","Iced","Hot","Hot · "+(it.i>=it.h?"−":"+")+fmt(Math.abs(it.i-it.h)));
+if(o.milk)h+=tg("Milk","Dairy","milk","Dairy","Oatside","Oatside · +"+fmt(OAT));
+if(o.matcha)h+=tg("Matcha","Davon","mt","Davon","Ajisai","Ajisai · +"+fmt(AJI));
 if(o.beans)h+=g("Coffee beans","beans",[["Regular","Regular"],["Specialty","Specialty"]]);
+if(o.sugar)h+=tg("Sugar","Normal sugar","sg","Normal","No sugar","No sugar");
 if(o.syr)h+='<div class="og"><small>Syrup add-ons</small><div class="ch">'+SYR.map(function(s){var ou=synOut(it,s[0]);return'<button type="button" class="btn '+(C.syr.indexOf(s[0])>=0?"on ":"")+(ou?"out":"")+'" data-o="syr" data-v="'+s[0]+'">'+s[0]+' +'+fmt(s[1])+(ou?" · out":"")+'</button>'}).join("")+'</div></div>';
 var ok=(o.t.length<2||C.t)&&(!o.milk||C.milk)&&(!o.matcha||C.mt)&&(!o.beans||C.beans);
-var lk=short([{id:it.id,opts:[C.t,C.milk,C.mt,C.beans].filter(Boolean).concat(C.syr.map(function(s){return"+"+s})),qty:1}]);$("#mod").innerHTML=h+(lk.length?'<div class="wn">Not enough stock: '+esc(lk.join(", "))+'. Restock it in Inventory to sell this drink.</div>':"")+'<div class="acts" style="margin-top:22px"><button class="btn" onclick="modal()">Cancel</button><button class="btn pri" onclick="cuAdd()" '+(ok&&!lk.length?"":"disabled")+'>Add · '+fmt(cuPrice())+'</button></div>'}
-function cuAdd(){var C=CU,o=optsOf(C.it),op=[];if(C.t)op.push(C.t);if(o.milk)op.push(C.milk);if(o.matcha)op.push(C.mt);if(o.beans)op.push(C.beans);C.syr.forEach(function(s){op.push("+"+s)});if(pushLine(C.it,op,cuPrice()))modal()}
-document.addEventListener("click",function(e){var b=e.target.closest("[data-o]");if(!b||!CU)return;var k=b.dataset.o,v=b.dataset.v;if(k=="syr"){var i=CU.syr.indexOf(v);if(i<0)CU.syr.push(v);else CU.syr.splice(i,1)}else CU[k]=v;cuDraw()});
+var lk=short([{id:it.id,opts:[C.t,C.milk,C.mt,C.beans,C.sg=="No sugar"?"No sugar":""].filter(Boolean).concat(C.syr.map(function(s){return"+"+s})),qty:1}]);$("#mod").innerHTML=h+(lk.length?'<div class="wn">Not enough stock: '+esc(lk.join(", "))+'. Restock it in Inventory to sell this drink.</div>':"")+'<div class="acts" style="margin-top:22px"><button class="btn" onclick="modal()">Cancel</button><button class="btn pri" onclick="cuAdd()" '+(ok&&!lk.length?"":"disabled")+'>Add · '+fmt(cuPrice())+'</button></div>'}
+function cuAdd(){var C=CU,o=optsOf(C.it),op=[];if(C.t)op.push(C.t);if(o.milk)op.push(C.milk);if(o.matcha)op.push(C.mt);if(o.beans)op.push(C.beans);if(o.sugar&&C.sg=="No sugar")op.push("No sugar");C.syr.forEach(function(s){op.push("+"+s)});if(pushLine(C.it,op,cuPrice()))modal()}
+document.addEventListener("click",function(e){var b=e.target.closest("[data-o]");if(!b||!CU)return;var k=b.dataset.o,v=b.dataset.v;if(k=="syr"){var i=CU.syr.indexOf(v);if(i<0)CU.syr.push(v);else CU.syr.splice(i,1)}else if(b.dataset.t)CU[k]=CU[k]==v?b.dataset.t:v;else CU[k]=v;cuDraw()});
 function mkey(t){var d=new Date(t);return d.getFullYear()*12+d.getMonth()}
 function mlabel(){if(isDay())return new Date(S.dy).toLocaleDateString("en-MY",{weekday:"short",day:"numeric",month:"long",year:"numeric"});return new Date(S.mo.y,S.mo.m,1).toLocaleDateString("en-MY",{month:"long",year:"numeric"})}
 function mstats(off){var mo=S.mo,o=off||0,mk=mo.y*12+mo.m+o,dim=isDay()?24:new Date(mo.y,mo.m+o+1,0).getDate(),s={all:S.receipts.filter(function(r){return inP(r.t,o)}).sort(function(a,b){return a.t-b.t}),days:[],hrs:[],cat:{},cc:{},tp:{},pick:{},meth:{Cash:0,Card:0,QR:0},cups:0,rev:0,net:0,cogs:0,pf:{}},i;for(i=0;i<dim;i++)s.days.push(0);for(i=0;i<24;i++)s.hrs.push(0);s.ok=s.all.filter(function(r){return!r.refunded});s.ok.forEach(function(r){var d=new Date(r.t);s.rev+=r.total;s.net+=r.sub-r.d;s.days[isDay()?d.getHours():d.getDate()-1]+=r.total;s.hrs[d.getHours()]++;s.meth[r.method]+=r.total;r.lines.forEach(function(l){var c=l.cat||"Other";s.cups+=l.qty;s.cogs+=(l.cost||0)*l.qty;var pz=s.pf[l.name]||(s.pf[l.name]={q:0,r:0,c:0});pz.q+=l.qty;pz.r+=l.price*l.qty;pz.c+=(l.cost||0)*l.qty;s.tp[l.name]=(s.tp[l.name]||0)+l.qty;s.cat[c]=(s.cat[c]||0)+l.price*l.qty;s.cc[c]=(s.cc[c]||0)+(l.cost||0)*l.qty;(l.opts||[]).forEach(function(x){s.pick[x]=(s.pick[x]||0)+l.qty})})});return s}
@@ -505,11 +512,11 @@ function num(n){return(Math.round(n*100)/100).toString()}
 var WG=[["Cup",[["Hot","Hot"],["Iced","Iced"]]],["Milk",[["Dairy","Dairy milk"],["Oatside","Oatside milk"]]],["Matcha",[["Davon","Davon"],["Ajisai","Ajisai"]]],["Beans",[["Regular","Regular beans"],["Specialty","Specialty beans"]]],["Syrup",[["Vanilla","Vanilla"],["Hazelnut","Hazelnut"],["Caramel","Caramel"]]]];
 function wl(l){return Array.isArray(l.when)?l.when:(l.when&&l.when!="*"?[l.when]:[])}
 function rxOk(l,o){var w=wl(l);return WG.every(function(g){var c=g[1].map(function(x){return x[0]}).filter(function(x){return w.indexOf(x)>=0});return!c.length||c.some(function(x){return o.indexOf(x)>=0})})}
-function rxFor(it,op){var o=op.map(function(x){return x.replace("+","")});return(it.rx||[]).concat(S.rx0).filter(function(l){return rxOk(l,o)})}
+function rxFor(it,op){var o=op.map(function(x){return x.replace("+","")});return(it.rx||[]).concat(S.rx0).filter(function(l){return rxOk(l,o)}).filter(function(l){if(o.indexOf("No sugar")<0)return true;var q=stk(l.sid);return!(q&&q.name.toLowerCase()=="sugar")})}
 function costOf(it,op){return rxFor(it,op).reduce(function(a,l){var st=stk(l.sid);return a+(st?l.qty*uc(st):0)},0)}
 function lack(it,op){var r=[];rxFor(it,op).forEach(function(l){var st=stk(l.sid);if(st&&l.qty>0&&st.qty<l.qty&&r.indexOf(st.name)<0)r.push(st.name)});return r}
 function short(extra){var m={};S.cart.concat(extra||[]).forEach(function(l){var it=S.items.filter(function(x){return x.id==l.id})[0];if(!it)return;rxFor(it,l.opts||[]).forEach(function(r){m[r.sid]=(m[r.sid]||0)+r.qty*l.qty})});var o=[];Object.keys(m).forEach(function(k){var st=stk(+k);if(st&&m[k]>st.qty+1e-9&&o.indexOf(st.name)<0)o.push(st.name)});return o}
-function cfgs(it){var o=optsOf(it),T=o.t.length?o.t:[""],M=o.milk?["Dairy","Oatside"]:[""],A=o.matcha?["Davon","Ajisai"]:[""],B=o.beans?["Regular","Specialty"]:[""],r=[];T.forEach(function(t){M.forEach(function(m){A.forEach(function(a){B.forEach(function(b){r.push([t,m,a,b].filter(Boolean))})})})});return r}
+function cfgs(it){var o=optsOf(it),T=o.t.length?o.t:[""],M=o.milk?["Dairy","Oatside"]:[""],A=o.matcha?["Davon","Ajisai"]:[""],B=o.beans?["Regular","Specialty"]:[""],G=o.sugar?["","No sugar"]:[""],r=[];T.forEach(function(t){M.forEach(function(m){A.forEach(function(a){B.forEach(function(b){G.forEach(function(g){r.push([t,m,a,b,g].filter(Boolean))})})})})});return r}
 function outOpt(it,C,k,v){var sl={t:C.t,milk:C.milk,mt:C.mt,beans:C.beans};sl[k]=v;var m=cfgs(it).filter(function(op){return Object.keys(sl).every(function(q){return!sl[q]||op.indexOf(sl[q])>=0})});return m.length>0&&m.every(function(op){return lack(it,op).length>0})}
 function synOut(it,nm){return(it.rx||[]).concat(S.rx0).some(function(l){var st=stk(l.sid);return wl(l).indexOf(nm)>=0&&st&&l.qty>0&&st.qty<l.qty})}
 function itSt(i){var cf=cfgs(i),n=0,nm={},low=false;cf.forEach(function(op){var l=lack(i,op);if(l.length)n++;l.forEach(function(x){nm[x]=1});rxFor(i,op).forEach(function(r){var st=stk(r.sid);if(st&&st.min>0&&st.qty<=st.min)low=true})});var t=esc(Object.keys(nm).join(", "));return n&&n==cf.length?{c:"isout",b:'<em class="bd" title="'+t+'">Out of stock</em>'}:n?{c:"",b:'<em class="bd warn" title="'+t+'">Some options out</em>'}:low?{c:"",b:'<em class="bd low">Low stock</em>'}:{c:"",b:""}}
@@ -564,7 +571,15 @@ function gb(h){$("#gbody").innerHTML=h}
 function gLogin(m){gb('<form class="gform" onsubmit="return doLogin(event)"><input id="ge" type="email" autocomplete="username" placeholder="Email" required><input id="gp" type="password" autocomplete="current-password" placeholder="Password" required><button class="btn pri gbtn" type="submit">Sign in</button><p class="gmsg">'+(m||"")+'</p></form>')}
 function pause(ms){return new Promise(function(r){setTimeout(r,ms)})}
 var DEFSTOCK=[["Matcha","Ingredient","g",500,150],["Coffee","Ingredient","g",1000,85],["Chocolate powder","Ingredient","g",350,9.5],["Taro powder","Ingredient","g",1000,48],["Coconut water","Ingredient","ml",100,10],["Milk","Ingredient","ml",1000,6.5],["Oatmilk","Ingredient","ml",1000,8.9],["Sugar","Ingredient","g",1000,3],["Heavy cream","Ingredient","ml",1000,26],["Condensed milk","Ingredient","g",500,3.3],["Water","Ingredient","ml",12000,6],["Strawberry syrup","Ingredient","ml",1000,52],["Strawberry puree","Ingredient","ml",1000,61],["Raspberry syrup","Ingredient","ml",700,44],["Mango syrup","Ingredient","ml",700,44],["Mango puree","Ingredient","ml",1000,55],["Peach puree","Ingredient","ml",1000,55],["Butterscotch syrup","Ingredient","ml",750,18.9],["Caramel syrup","Ingredient","ml",750,18.9],["Vanilla syrup","Ingredient","ml",750,18.9],["Hazelnut syrup","Ingredient","ml",750,18.9],["Cup & lid","Packaging","pcs",100,33],["Rose syrup","Ingredient","ml",1000,0],["Pistachio paste","Ingredient","g",1000,0],["Coconut milk","Ingredient","ml",1000,0],["Seasalt","Ingredient","g",1000,0]],DEFRX={"latte":[["Coffee",17],["Milk",120]],"spanish latte":[["Coffee",17],["Milk",120],["Condensed milk",22]],"americano":[["Coffee",17],["Water",150]],"peach americano":[["Coffee",17],["Peach puree",20]],"mocha":[["Coffee",17],["Milk",120]],"caramel machiatto":[["Coffee",17],["Milk",130],["Vanilla syrup",10],["Caramel syrup",5]],"rosé latte":[["Coffee",17],["Milk",130],["Rose syrup",7],["Raspberry syrup",8],["Vanilla syrup",10],["Heavy cream",40]],"pistachio latte":[["Coffee",17],["Milk",150],["Pistachio paste",20],["Sugar",15]],"coconut latte":[["Coffee",17],["Coconut milk",120]],"raspberry latte":[["Coffee",17],["Milk",150],["Raspberry syrup",15],["Vanilla syrup",10],["Heavy cream",40]],"matcha latte":[["Matcha",5],["Milk",140],["Sugar",15]],"matcha coconut":[["Matcha",5],["Oatmilk",20],["Heavy cream",40],["Coconut water",100],["Sugar",15]],"matcha strawberry":[["Matcha",5],["Milk",140],["Strawberry syrup",15],["Strawberry puree",10]],"matcha mango":[["Matcha",5],["Milk",140],["Mango syrup",15],["Mango puree",15]],"matcha taro":[["Matcha",5],["Milk",100],["Taro powder",25],["Sugar",15]],"matcha peach":[["Matcha",4.8],["Milk",140],["Peach puree",25],["Condensed milk",10]],"matcha buttercream":[["Matcha",5],["Milk",140],["Water",50],["Butterscotch syrup",15],["Seasalt",1.2],["Heavy cream",40]],"matcha raspberry":[["Matcha",5],["Milk",140],["Raspberry syrup",20],["Vanilla syrup",10],["Heavy cream",40]],"matcha pistachio":[["Matcha",6],["Milk",140],["Sugar",15]]},DEFRX0=[["Cup & lid",1]];
-function seedDef(){if(S.seeded)return;S.seeded=1;var by={};S.stock.forEach(function(x){by[x.name.toLowerCase()]=x});
+function seedDef(){seedMain();syrDef();recFix()}
+function sidBy(n,mk){var e=S.stock.filter(function(x){return x.name.toLowerCase()==n.toLowerCase()})[0];if(!e&&mk){e={id:Date.now()+Math.floor(Math.random()*1e6),name:mk[0],type:"Ingredient",unit:mk[1],pack:mk[2],price:0,qty:0,min:0};S.stock.push(e)}return e?e.id:0}
+function setLn(it,sid,q,w){if(!sid)return;it.rx=it.rx||[];var k=JSON.stringify(w),l=it.rx.filter(function(x){return x.sid==sid&&JSON.stringify(wl(x))==k})[0];if(l)l.qty=q;else it.rx.push({sid:sid,qty:q,when:w})}
+function recFix(){if(S.seeded3)return;S.seeded3=1;var cf=sidBy("Coffee"),mk=sidBy("Milk"),ot=sidBy("Oatmilk"),cm=sidBy("Condensed milk"),ch=sidBy("Chocolate powder"),cs=sidBy("Chocolate syrup",["Chocolate syrup","ml",1000]),wt=sidBy("Water");
+S.items.forEach(function(it){var o=optsOf(it);
+if(it.cat=="Coffee"){setLn(it,cf,18,[]);if(o.milk){setLn(it,mk,120,["Dairy"]);setLn(it,ot,120,["Oatside"])}if(/spanish/i.test(it.name))setLn(it,cm,15,[])}
+if(it.cat=="Chocolate"){setLn(it,ch,10,[]);setLn(it,cs,15,[]);setLn(it,wt,20,[]);setLn(it,mk,150,["Dairy"]);setLn(it,ot,150,["Oatside"])}});save()}
+function syrDef(){if(S.seeded2)return;S.seeded2=1;var by={};S.stock.forEach(function(x){by[x.name.toLowerCase()]=x});[["Vanilla","vanilla syrup"],["Hazelnut","hazelnut syrup"],["Caramel","caramel syrup"]].forEach(function(a){var e=by[a[1]];if(!e||S.rx0.some(function(l){return wl(l).indexOf(a[0])>=0}))return;S.rx0.push({sid:e.id,qty:10,when:[a[0]]})});save()}
+function seedMain(){if(S.seeded)return;S.seeded=1;var by={};S.stock.forEach(function(x){by[x.name.toLowerCase()]=x});
 DEFSTOCK.forEach(function(d,i){var k=d[0].toLowerCase();if(!by[k]){var e={id:Date.now()+i,name:d[0],type:d[1],unit:d[2],pack:d[3],price:d[4],qty:0,min:0};S.stock.push(e);by[k]=e}});
 var id=function(n){var e=by[n.toLowerCase()];return e?e.id:0};
 S.items.forEach(function(it){var r=DEFRX[it.name.toLowerCase()];if(!r||(it.rx&&it.rx.length))return;var m=optsOf(it).milk,L=[];r.forEach(function(x){var q=id(x[0]);if(!q)return;if(x[0]=="Milk"&&m){L.push({sid:q,qty:x[1],when:["Dairy"]});if(id("Oatmilk"))L.push({sid:id("Oatmilk"),qty:x[1],when:["Oatside"]})}else L.push({sid:q,qty:x[1],when:[]})});it.rx=L});
@@ -593,8 +608,8 @@ if(el.closest&&el.closest("input,select,textarea"))return;
 if(small){if(open){if(d<0)menu(0);return}if(d>0&&s.x<28){menu(1);return}}
 if($("#ov").classList.contains("open")||$("#gate"))return;
 if(S.view=="sell"){
-if(d<0&&s.x>W-28&&S.hc){tcart();return}
-if(el.closest("#cart")){if(d>0&&!S.hc)tcart();return}
+if(d<0&&s.x>W-40&&S.hc){tcart();return}
+if(el.closest("#cart")){if(d>0&&!S.hc&&W>900)tcart();return}
 if(el.closest(".catalog"))swipeCat(-d)}
 else if(S.view=="inv"&&el.closest("#view"))invSwipe(-d);
 else if(S.view=="reports"&&el.closest("#view"))rnav(-d)}
@@ -602,6 +617,11 @@ var SW=null;
 document.addEventListener("touchstart",function(e){if(e.touches.length!=1){SW=null;return}var t=e.touches[0];SW={x:t.clientX,y:t.clientY,t:Date.now(),el:e.target}},{passive:true});
 document.addEventListener("touchend",function(e){var s=SW;SW=null;if(!s||!e.changedTouches.length)return;var t=e.changedTouches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.8||Date.now()-s.t>800)return;swipe(dx>0?1:-1,s)},{passive:true});
 document.addEventListener("touchcancel",function(){SW=null},{passive:true});
+var CD=null;
+document.addEventListener("touchstart",function(e){var c=document.getElementById("cart");if(!c||innerWidth>900||S.hc||e.touches.length!=1||!c.contains(e.target)||e.target.closest("input,select,textarea")){CD=null;return}var t=e.touches[0];CD={x:t.clientX,y:t.clientY,dx:0,on:0,c:c}},{passive:true});
+document.addEventListener("touchmove",function(e){if(!CD)return;var t=e.touches[0],dx=t.clientX-CD.x,dy=t.clientY-CD.y;if(!CD.on){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.5)CD.on=1;else return}CD.dx=dx;CD.c.style.transition="none";CD.c.style.transform="translateX("+Math.max(0,dx)+"px)"},{passive:true});
+function cdEnd(){var d=CD;CD=null;if(!d||!d.on)return;if(d.dx>90&&!S.hc)tcart();setTimeout(function(){d.c.style.transition="";d.c.style.transform=""},0)}
+document.addEventListener("touchend",cdEnd,{passive:true});document.addEventListener("touchcancel",cdEnd,{passive:true});
 start();
 
 </script>
